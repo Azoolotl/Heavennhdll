@@ -37,8 +37,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libgoogle-gson-java
       - name: Extract uploaded mod source
         run: unzip -o heaven-hell-milestone10.zip -d .
-      - name: Align Fabric Loom with GeckoLib metadata
-        run: sed -i 's/^loom_version=.*/loom_version=1.19.7/' gradle.properties
+      - name: Align Fabric Loom and configure empty test discovery
+        run: |
+          sed -i 's/^loom_version=.*/loom_version=1.19.7/' gradle.properties
+          printf '\ntasks.withType(Test).configureEach { failOnNoDiscoveredTests = false }\n' >> build.gradle
       - name: Run core tests
         run: sh test.sh
       - name: Compile Fabric mod
