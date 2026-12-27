@@ -1,0 +1,50 @@
+name: Build Heaven & Hell
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check-source:
+    runs-on: ubuntu-24.04
+    outputs:
+      source_present: ${{ steps.check.outputs.present }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        shell: bash
+        run: |
+          if [ -f heaven-hell-milestone10.zip ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+  build:
+    needs: check-source
+    if: needs.check-source.outputs.source_present == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+      - name: Install build utilities
+        run: sudo apt-get update && sudo apt-get install -y libgoogle-gson-java
+      - name: Extract uploaded mod source
+        run: unzip -o heaven-hell-milestone10.zip -d .
+      - name: Run core tests
+        run: sh test.sh
+      - name: Compile Fabric mod
+        run: gradle build --stacktrace
+      - name: Verify JAR
+        run: test -n "$(find build/libs -maxdepth 1 -type f -name '*.jar' -print -quit)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: heavenhell-jar
+          path: build/libs/*.jar
+          if-no-files-found: error
